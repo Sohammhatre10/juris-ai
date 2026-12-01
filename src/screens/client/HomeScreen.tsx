@@ -18,7 +18,7 @@ export function HomeScreen({ navigation }: Props) {
   const language = useAppStore((state) => state.language);
   const setLanguage = useAppStore((state) => state.setLanguage);
   const cases = useAppStore((state) => state.clientCases);
-  const setMode = useAppStore((state) => state.setMode);
+  const logout = useAppStore((state) => state.logout);
   const resetDraft = useAppStore((state) => state.resetDraft);
 
   return (
@@ -60,7 +60,7 @@ export function HomeScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('Tracker', { caseId: item.id })}
           />
         ))}
-        <ListRow icon="briefcase-outline" title="Lawyer desk" subtitle="Incoming requests" onPress={() => setMode('lawyer')} />
+        <ListRow icon="log-out-outline" title="Log out" subtitle={name} onPress={() => logout()} />
       </ScrollView>
     </SafeAreaView>
   );

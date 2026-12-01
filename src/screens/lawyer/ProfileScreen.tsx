@@ -6,17 +6,18 @@ import { ListRow } from '../../components/ListRow';
 import { useAppStore } from '../../store/useAppStore';
 
 export function ProfileScreen() {
-  const setMode = useAppStore((state) => state.setMode);
+  const session = useAppStore((state) => state.session);
   const online = useAppStore((state) => state.lawyerOnline);
+  const logout = useAppStore((state) => state.logout);
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.content}>
         <AppText role="title">Profile</AppText>
-        <AppText role="section">Meera Kulkarni</AppText>
+        <AppText role="section">{session?.name || 'Lawyer'}</AppText>
         <AppText role="caption" color={colors.secondary}>
-          {online ? 'Online' : 'Offline'} · Tenancy
+          {session?.email} · {online ? 'Online' : 'Offline'}
         </AppText>
-        <ListRow icon="person-outline" title="Client home" subtitle="Back to Ramesh" onPress={() => setMode('client')} />
+        <ListRow icon="log-out-outline" title="Log out" onPress={() => logout()} />
       </View>
     </SafeAreaView>
   );

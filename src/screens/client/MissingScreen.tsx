@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,28 +7,66 @@ import { ClientStackParamList } from '../../navigation/types';
 import { colors, radius, space } from '../../theme/tokens';
 import { AppText } from '../../components/Text';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { LlmService } from '../../services/llm';
+import { LlmService, questionsFromReport } from '../../services/llm';
+import { FollowUp } from '../../services/types';
 import { useAppStore } from '../../store/useAppStore';
 
 type Props = NativeStackScreenProps<ClientStackParamList, 'Missing'>;
 
 export function MissingScreen({ navigation }: Props) {
-  const questions = LlmService.questions();
+  const draft = useAppStore((state) => state.draft);
+  const token = useAppStore((state) => state.session?.token);
   const answerQuestion = useAppStore((state) => state.answerQuestion);
+  const [questions, setQuestions] = useState<FollowUp[] | null>(null);
   const [index, setIndex] = useState(0);
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
-  const question = questions[index];
+  useEffect(() => {
+    let cancel = false;
+    const local = questionsFromReport(draft.report);
+    if (local.length > 0) {
+      setQuestions(local);
+      return () => {
+        cancel = true;
+      };
+    }
+    LlmService.questions(token, draft.transcript, draft.report?.missingInfo ?? []).then((next) => {
+      if (cancel) return;
+      if (next.length === 0) {
+        navigation.replace('Matching');
+        return;
+      }
+      setQuestions(next);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [draft.report, draft.transcript, navigation, token]);
+
+  const question = questions?.[index];
+
+  if (!questions || !question) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.body}>
+          <AppText role="body">Checking what is still missing…</AppText>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const list = questions;
+  const current = question;
 
   function goNext(skip: boolean) {
     if (!skip && text.trim()) {
-      answerQuestion({ id: question.id, prompt: question.prompt, text: text.trim() });
+      answerQuestion({ id: current.id, prompt: current.prompt, text: text.trim() });
     } else {
-      answerQuestion({ id: question.id, prompt: question.prompt, text: '' });
+      answerQuestion({ id: current.id, prompt: current.prompt, text: '' });
     }
     setText('');
     setListening(false);
-    if (index + 1 >= questions.length) {
+    if (index + 1 >= list.length) {
       navigation.replace('Matching');
       return;
     }
@@ -44,9 +82,9 @@ export function MissingScreen({ navigation }: Props) {
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
         <AppText role="caption" color={colors.secondary}>
-          Step 3 of 6 · {index + 1} of {questions.length}
+          Step 3 of 6 · {index + 1} of {list.length}
         </AppText>
-        <AppText role="title">{question.prompt}</AppText>
+        <AppText role="title">{current.prompt}</AppText>
         <View style={styles.field}>
           <TextInput
             value={text}
@@ -66,7 +104,7 @@ export function MissingScreen({ navigation }: Props) {
         </Pressable>
       </View>
       <View style={styles.footer}>
-        <PrimaryButton label={index + 1 === questions.length ? 'Continue' : 'Next'} onPress={() => goNext(false)} />
+        <PrimaryButton label={index + 1 === list.length ? 'Continue' : 'Next'} onPress={() => goNext(false)} />
       </View>
     </SafeAreaView>
   );

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +19,13 @@ export function MatchedScreen({ navigation }: Props) {
   const nextLawyer = useAppStore((state) => state.nextLawyer);
   const publishCase = useAppStore((state) => state.publishCase);
   const lawyer = LAWYERS[index % LAWYERS.length];
+  const [sending, setSending] = useState(false);
+
+  async function confirm() {
+    setSending(true);
+    const caseId = await publishCase();
+    navigation.replace('Tracker', { caseId });
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -30,13 +38,7 @@ export function MatchedScreen({ navigation }: Props) {
       <BottomSheet visible>
         <View style={styles.sheet}>
           <LawyerCard lawyer={lawyer} />
-          <PrimaryButton
-            label="Confirm lawyer"
-            onPress={() => {
-              const caseId = publishCase();
-              navigation.replace('Tracker', { caseId });
-            }}
-          />
+          <PrimaryButton label={sending ? 'Sending' : 'Confirm lawyer'} disabled={sending} onPress={confirm} />
           <SecondaryButton label="See another" onPress={nextLawyer} />
         </View>
       </BottomSheet>

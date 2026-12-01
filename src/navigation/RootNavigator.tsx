@@ -2,8 +2,10 @@ import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { View } from 'react-native';
 import { colors } from '../theme/tokens';
 import { useAppStore } from '../store/useAppStore';
+import { LoginScreen } from '../screens/auth/LoginScreen';
 import { ClientStackParamList, LawyerStackParamList } from './types';
 import { HomeScreen } from '../screens/client/HomeScreen';
 import { RecordScreen } from '../screens/client/RecordScreen';
@@ -18,6 +20,7 @@ import { CasesScreen } from '../screens/lawyer/CasesScreen';
 import { CaseDetailScreen } from '../screens/lawyer/CaseDetailScreen';
 import { ProfileScreen } from '../screens/lawyer/ProfileScreen';
 
+const Root = createNativeStackNavigator();
 const Client = createNativeStackNavigator<ClientStackParamList>();
 const Cases = createNativeStackNavigator<LawyerStackParamList>();
 const Tabs = createBottomTabNavigator();
@@ -74,6 +77,20 @@ function LawyerTabs() {
 }
 
 export function RootNavigator() {
-  const mode = useAppStore((state) => state.mode);
-  return <NavigationContainer theme={navTheme}>{mode === 'lawyer' ? <LawyerTabs /> : <ClientStack />}</NavigationContainer>;
+  const hydrated = useAppStore((state) => state.hydrated);
+  const role = useAppStore((state) => state.session?.role);
+  if (!hydrated) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  return (
+    <NavigationContainer theme={navTheme}>
+      <Root.Navigator key={role ?? 'signed-out'} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        {role === 'lawyer' ? (
+          <Root.Screen name="Lawyer" component={LawyerTabs} />
+        ) : role === 'client' ? (
+          <Root.Screen name="Client" component={ClientStack} />
+        ) : (
+          <Root.Screen name="Login" component={LoginScreen} />
+        )}
+      </Root.Navigator>
+    </NavigationContainer>
+  );
 }
