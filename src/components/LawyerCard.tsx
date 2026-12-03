@@ -16,7 +16,7 @@ export function LawyerCard({ lawyer }: { lawyer: LawyerProfile }) {
         <View style={{ flex: 1, gap: 2 }}>
           <AppText role="section">{lawyer.name}</AppText>
           <AppText role="caption" color={colors.secondary}>
-            {lawyer.rating.toFixed(1)} rating · {lawyer.years} years
+            {lawyer.rating === undefined ? `${lawyer.years} years of practice` : `${lawyer.rating.toFixed(1)} rating · ${lawyer.years} years`}
           </AppText>
           <AppText role="caption" color={colors.secondary}>
             {lawyer.languages.join(', ')}

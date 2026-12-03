@@ -29,13 +29,15 @@
     "plugins": [
       "expo-secure-store",
       "expo-localization",
+      "expo-font",
       [
-        "expo-av",
+        "expo-audio",
         {
-          "microphonePermission": "Saarthi uses the microphone so you can tell your lawyer what happened."
+          "microphonePermission": "Saarthi uses the microphone so you can tell your lawyer what happened.",
+          "recordAudioAndroid": true
         }
       ],
-      "expo-font"
+      "expo-asset"
     ]
   }
 }

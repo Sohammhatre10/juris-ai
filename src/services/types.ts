@@ -1,6 +1,17 @@
 export type Urgency = 'low' | 'medium' | 'high';
 
 export type CaseStatus = 'sent' | 'reviewing' | 'accepted' | 'in_progress' | 'resolved';
+export type UserRole = 'client' | 'lawyer';
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  areas: string[];
+  languages: string[];
+  years: number;
+}
 
 export interface TimelineItem {
   when: string;
@@ -27,7 +38,7 @@ export interface Report {
 export interface LawyerProfile {
   id: string;
   name: string;
-  rating: number;
+  rating?: number;
   years: number;
   languages: string[];
   areas: string[];
