@@ -19,8 +19,14 @@ export function RequestsScreen() {
   const cases = useAppStore((state) => state.lawyerCases);
   const update = useAppStore((state) => state.updateLawyerCase);
   const decline = useAppStore((state) => state.declineCase);
+  const refreshCases = useAppStore((state) => state.refreshCases);
   const [active, setActive] = useState<CaseRecord | null>(null);
   const [left, setLeft] = useState(WINDOW);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    refreshCases().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load requests.'));
+  }, [refreshCases]);
 
   const counts = {
     new: cases.filter((item) => item.status === 'sent' || item.status === 'reviewing').length,
@@ -31,16 +37,16 @@ export function RequestsScreen() {
 
   useEffect(() => {
     if (!active) return undefined;
-    setLeft(WINDOW);
+    const startedAt = Date.now();
     const timer = setInterval(() => {
-      setLeft((value) => {
-        if (value <= 1) {
-          decline(active.id);
-          setActive(null);
-          return WINDOW;
-        }
-        return value - 1;
-      });
+      const remaining = WINDOW - Math.floor((Date.now() - startedAt) / 1000);
+      if (remaining <= 0) {
+        clearInterval(timer);
+        setActive(null);
+        void decline(active.id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not decline this request.'));
+        return;
+      }
+      setLeft(remaining);
     }, 1000);
     return () => clearInterval(timer);
   }, [active, decline]);
@@ -65,12 +71,22 @@ export function RequestsScreen() {
           <Counter label="In progress" value={counts.progress} />
           <Counter label="Resolved" value={counts.resolved} />
         </View>
+        {error ? <AppText role="body" color={colors.urgent}>{error}</AppText> : null}
         {!online ? (
           <AppText role="body" color={colors.secondary}>
             You are offline. New requests are hidden.
           </AppText>
         ) : (
-          incoming.map((item) => <CaseCard key={item.id} item={item} onPress={() => setActive(item)} />)
+          incoming.map((item) => (
+            <CaseCard
+              key={item.id}
+              item={item}
+              onPress={() => {
+                setLeft(WINDOW);
+                setActive(item);
+              }}
+            />
+          ))
         )}
       </ScrollView>
       <BottomSheet visible={!!active} onClose={() => setActive(null)}>
@@ -106,15 +122,17 @@ export function RequestsScreen() {
             <PrimaryButton
               label="Accept"
               onPress={() => {
-                update(active.id, 'accepted');
-                setActive(null);
+                void update(active.id, 'accepted')
+                  .then(() => setActive(null))
+                  .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not accept this request.'));
               }}
             />
             <SecondaryButton
               label="Decline"
               onPress={() => {
-                decline(active.id);
-                setActive(null);
+                void decline(active.id)
+                  .then(() => setActive(null))
+                  .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not decline this request.'));
               }}
             />
           </View>

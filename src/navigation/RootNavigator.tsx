@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -17,10 +19,12 @@ import { RequestsScreen } from '../screens/lawyer/RequestsScreen';
 import { CasesScreen } from '../screens/lawyer/CasesScreen';
 import { CaseDetailScreen } from '../screens/lawyer/CaseDetailScreen';
 import { ProfileScreen } from '../screens/lawyer/ProfileScreen';
+import { AuthScreen } from '../screens/AuthScreen';
 
 const Client = createNativeStackNavigator<ClientStackParamList>();
 const Cases = createNativeStackNavigator<LawyerStackParamList>();
 const Tabs = createBottomTabNavigator();
+const Root = createNativeStackNavigator();
 
 const navTheme = {
   ...DefaultTheme,
@@ -74,6 +78,35 @@ function LawyerTabs() {
 }
 
 export function RootNavigator() {
-  const mode = useAppStore((state) => state.mode);
-  return <NavigationContainer theme={navTheme}>{mode === 'lawyer' ? <LawyerTabs /> : <ClientStack />}</NavigationContainer>;
+  const user = useAppStore((state) => state.authUser);
+  const loading = useAppStore((state) => state.authLoading);
+  const initializeAuth = useAppStore((state) => state.initializeAuth);
+
+  useEffect(() => {
+    void initializeAuth();
+  }, [initializeAuth]);
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
+        <ActivityIndicator color={colors.text} />
+      </View>
+    );
+  }
+
+  return (
+    <NavigationContainer theme={navTheme}>
+      <Root.Navigator screenOptions={{ headerShown: false }}>
+        {user ? (
+          user.role === 'lawyer' ? (
+            <Root.Screen name="Lawyer" component={LawyerTabs} />
+          ) : (
+            <Root.Screen name="Client" component={ClientStack} />
+          )
+        ) : (
+          <Root.Screen name="Auth" component={AuthScreen} />
+        )}
+      </Root.Navigator>
+    </NavigationContainer>
+  );
 }

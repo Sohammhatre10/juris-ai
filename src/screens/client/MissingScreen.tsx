@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ClientStackParamList } from '../../navigation/types';
 import { colors, radius, space } from '../../theme/tokens';
@@ -17,7 +16,6 @@ export function MissingScreen({ navigation }: Props) {
   const answerQuestion = useAppStore((state) => state.answerQuestion);
   const [index, setIndex] = useState(0);
   const [text, setText] = useState('');
-  const [listening, setListening] = useState(false);
   const question = questions[index];
 
   function goNext(skip: boolean) {
@@ -27,17 +25,11 @@ export function MissingScreen({ navigation }: Props) {
       answerQuestion({ id: question.id, prompt: question.prompt, text: '' });
     }
     setText('');
-    setListening(false);
     if (index + 1 >= questions.length) {
       navigation.replace('Matching');
       return;
     }
     setIndex(index + 1);
-  }
-
-  function mic() {
-    setListening(true);
-    setTimeout(() => setListening(false), 1500);
   }
 
   return (
@@ -51,13 +43,10 @@ export function MissingScreen({ navigation }: Props) {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder={listening ? 'Listening' : 'Type your answer'}
+            placeholder="Type your answer"
             placeholderTextColor={colors.secondary}
             style={styles.input}
           />
-          <Pressable accessibilityRole="button" accessibilityLabel="Answer by microphone" onPress={mic} style={styles.mic}>
-            <Ionicons name="mic" size={20} color={colors.text} />
-          </Pressable>
         </View>
         <Pressable accessibilityRole="button" onPress={() => goNext(true)}>
           <AppText role="body" color={colors.secondary}>
@@ -84,6 +73,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   input: { flex: 1, fontSize: 16, color: colors.text, minHeight: 56 },
-  mic: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   footer: { padding: space.lg },
 });

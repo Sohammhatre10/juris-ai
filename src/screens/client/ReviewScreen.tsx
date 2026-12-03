@@ -18,23 +18,14 @@ export function ReviewScreen({ navigation }: Props) {
   const resetDraft = useAppStore((state) => state.resetDraft);
   const [editing, setEditing] = useState<number | null>(null);
   const [value, setValue] = useState('');
-  const words = draft.transcript.split(/(\s+)/);
+  const words = draft.transcript.split(/\s+/).filter(Boolean);
 
   function saveWord(index: number) {
-    let seen = 0;
-    const next = words
-      .map((token) => {
-        if (/^\s+$/.test(token)) return token;
-        const current = seen;
-        seen += 1;
-        return current === index ? value.trim() || token : token;
-      })
-      .join('');
-    setDraft({ transcript: next.replace(/\s+/g, ' ').trim() });
+    const next = [...words];
+    next[index] = value.trim() || next[index];
+    setDraft({ transcript: next.join(' ') });
     setEditing(null);
   }
-
-  let wordIndex = -1;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -44,14 +35,11 @@ export function ReviewScreen({ navigation }: Props) {
         </AppText>
         <AppText role="title">Review transcript</AppText>
         <AppText role="body" style={styles.script}>
-          {words.map((token, index) => {
-            if (/^\s+$/.test(token)) return token;
-            wordIndex += 1;
-            const mine = wordIndex;
+          {words.map((token, mine) => {
             const flagged = wordIsFlagged(token, draft.flags);
             return (
               <AppText
-                key={`${token}-${index}`}
+                key={`${token}-${mine}`}
                 role="body"
                 onPress={() => {
                   setEditing(mine);
@@ -59,7 +47,7 @@ export function ReviewScreen({ navigation }: Props) {
                 }}
                 style={flagged ? styles.flag : undefined}
               >
-                {token}
+                {token}{mine < words.length - 1 ? ' ' : ''}
               </AppText>
             );
           })}
@@ -75,7 +63,7 @@ export function ReviewScreen({ navigation }: Props) {
           </View>
         ) : (
           <AppText role="caption" color={colors.secondary}>
-            Amber words were hard to hear. Tap one to correct it.
+            Tap any word to correct the transcript.
           </AppText>
         )}
       </View>

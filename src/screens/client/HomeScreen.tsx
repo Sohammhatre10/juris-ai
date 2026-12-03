@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,18 +15,28 @@ const LANGUAGES = ['English', 'Hindi', 'Hinglish'] as const;
 type Props = NativeStackScreenProps<ClientStackParamList, 'Home'>;
 
 export function HomeScreen({ navigation }: Props) {
-  const name = useAppStore((state) => state.clientName);
+  const user = useAppStore((state) => state.authUser);
   const language = useAppStore((state) => state.language);
   const setLanguage = useAppStore((state) => state.setLanguage);
   const cases = useAppStore((state) => state.clientCases);
-  const setMode = useAppStore((state) => state.setMode);
   const resetDraft = useAppStore((state) => state.resetDraft);
+  const logout = useAppStore((state) => state.logout);
+  const refreshCases = useAppStore((state) => state.refreshCases);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    refreshCases()
+      .then(() => setError(''))
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load your reports.'))
+      .finally(() => setLoading(false));
+  }, [refreshCases]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.top}>
-          <AppText role="title">Hi {name}</AppText>
+          <AppText role="title">Hi {user?.name || 'there'}</AppText>
           <Chip
             label={language}
             onPress={() => {
@@ -51,6 +62,9 @@ export function HomeScreen({ navigation }: Props) {
         <AppText role="section" style={styles.section}>
           Recent
         </AppText>
+        {loading ? <ActivityIndicator color={colors.text} /> : null}
+        {error ? <AppText role="body" color={colors.urgent}>{error}</AppText> : null}
+        {!loading && !error && cases.length === 0 ? <AppText role="body" color={colors.secondary}>Your saved reports will appear here.</AppText> : null}
         {cases.map((item) => (
           <ListRow
             key={item.id}
@@ -60,7 +74,12 @@ export function HomeScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('Tracker', { caseId: item.id })}
           />
         ))}
-        <ListRow icon="briefcase-outline" title="Lawyer desk" subtitle="Incoming requests" onPress={() => setMode('lawyer')} />
+        <ListRow
+          icon="log-out-outline"
+          title="Sign out"
+          subtitle={user?.email}
+          onPress={() => void logout().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not sign out.'))}
+        />
       </ScrollView>
     </SafeAreaView>
   );

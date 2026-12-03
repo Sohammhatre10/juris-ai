@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,9 +15,19 @@ type Props = NativeStackScreenProps<ClientStackParamList, 'Tracker'>;
 
 export function TrackerScreen({ navigation, route }: Props) {
   const record = useAppStore((state) => state.clientCases.find((item) => item.id === route.params.caseId));
-  const update = useAppStore((state) => state.updateLawyerCase);
+  const sendMessage = useAppStore((state) => state.sendClientMessage);
+  const refreshCases = useAppStore((state) => state.refreshCases);
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
+  const [loading, setLoading] = useState(!record);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    refreshCases()
+      .then(() => setError(''))
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load this case.'))
+      .finally(() => setLoading(false));
+  }, [refreshCases, route.params.caseId]);
 
   if (!record) {
     return (
@@ -25,7 +35,7 @@ export function TrackerScreen({ navigation, route }: Props) {
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => navigation.popToTop()} style={styles.back}>
           <Ionicons name="arrow-back" size={22} color={colors.text} />
         </Pressable>
-        <AppText role="body">This case is not on this phone.</AppText>
+        {loading ? <ActivityIndicator color={colors.text} /> : <AppText role="body">{error || 'Case not found.'}</AppText>}
       </SafeAreaView>
     );
   }
@@ -70,13 +80,18 @@ export function TrackerScreen({ navigation, route }: Props) {
               label="Send"
               disabled={note.trim().length < 2}
               onPress={() => {
-                update(record.id, record.status, note.trim());
-                setOpen(false);
-                setNote('');
+                setError('');
+                void sendMessage(record.id, note.trim())
+                  .then(() => {
+                    setOpen(false);
+                    setNote('');
+                  })
+                  .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not send this message.'));
               }}
             />
           </View>
         ) : null}
+        {error ? <AppText role="body" color={colors.urgent}>{error}</AppText> : null}
       </ScrollView>
     </SafeAreaView>
   );
